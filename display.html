@@ -18,7 +18,7 @@
       display: table;
       width: 100%;
       height: 100%;
-      padding: 36px;
+      padding: 28px;
     }
     .cell-wrap {
       display: table-cell;
@@ -26,17 +26,18 @@
       text-align: center;
     }
     #messageBox {
-      font-size: 52px;
+      font-size: 72px;
       font-weight: bold;
-      line-height: 1.4;
+      line-height: 1.75;
+      letter-spacing: 3px;
       word-wrap: break-word;
       white-space: pre-wrap;
     }
     #footerTime {
       position: fixed;
-      right: 20px;
-      bottom: 14px;
-      font-size: 18px;
+      right: 24px;
+      bottom: 16px;
+      font-size: 24px;
       font-weight: normal;
       color: #000000;
     }
@@ -77,7 +78,7 @@
       var box = document.getElementById("messageBox");
       var footer = document.getElementById("footerTime");
       if (!raw || raw === "null") {
-        box.style.fontSize = "36px";
+        box.style.fontSize = "44px";
         box.innerText = "（暫無留言）";
         footer.innerText = "";
         return;
@@ -85,19 +86,19 @@
       try {
         var data = JSON.parse(raw);
         var msgText = data.text || "";
-        var fontSize = data.size || "52";
+        var fontSize = data.size || "72";
         var updateTime = data.time || "";
 
         box.style.fontSize = fontSize + "px";
         if (msgText === "") {
-          box.style.fontSize = "36px";
+          box.style.fontSize = "44px";
           box.innerText = "（暫無留言）";
         } else {
           box.innerText = msgText;
         }
         footer.innerText = updateTime ? ("最後更新：" + updateTime) : "";
       } catch (e) {
-        box.style.fontSize = "28px";
+        box.style.fontSize = "36px";
         box.innerText = "資料解析錯誤";
       }
     }
