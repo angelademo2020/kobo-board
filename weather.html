@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kobo 天氣</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #FFFFFF;
+      color: #000000;
+      font-family: "Noto Sans CJK TC", "PingFang HK", "Microsoft JhengHei", sans-serif;
+      overflow: hidden;
+    }
+    .page-wrap {
+      display: table;
+      width: 100%;
+      height: 100%;
+      padding: 16px 20px;
+    }
+    .top-row {
+      display: table-row;
+      height: 1%;
+    }
+    .header-box {
+      display: table;
+      width: 100%;
+      border-bottom: 4px solid #000000;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .header-title {
+      display: table-cell;
+      font-size: 36px;
+      font-weight: bold;
+      text-align: left;
+      vertical-align: middle;
+    }
+    .header-sub {
+      display: table-cell;
+      font-size: 22px;
+      font-weight: bold;
+      text-align: right;
+      vertical-align: middle;
+    }
+    .mid-row {
+      display: table-row;
+      height: 98%;
+    }
+    .mid-cell {
+      display: table-cell;
+      vertical-align: middle;
+      text-align: center;
+    }
+    .temp-label {
+      font-size: 30px;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+    .temp-value {
+      font-size: 132px;
+      font-weight: bold;
+      line-height: 1.05;
+      letter-spacing: -2px;
+      margin-bottom: 24px;
+    }
+    .stats-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 22px;
+    }
+    .stats-table td {
+      width: 50%;
+      border: 3px solid #000000;
+      padding: 16px 10px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .stat-title {
+      font-size: 24px;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    .stat-num {
+      font-size: 54px;
+      font-weight: bold;
+      line-height: 1.15;
+    }
+    .warning-box {
+      border: 3px solid #000000;
+      background-color: #000000;
+      color: #FFFFFF;
+      padding: 14px 16px;
+      font-size: 28px;
+      font-weight: bold;
+      line-height: 1.4;
+      word-wrap: break-word;
+    }
+    .warning-box.no-warn {
+      background-color: #FFFFFF;
+      color: #000000;
+      font-size: 24px;
+    }
+    .bot-row {
+      display: table-row;
+      height: 1%;
+    }
+    .footer-bar {
+      width: 100%;
+      border-top: 2px solid #000000;
+      padding-top: 8px;
+      margin-top: 12px;
+      font-size: 20px;
+      font-weight: bold;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <div class="top-row">
+      <div class="header-box">
+        <div class="header-title">香港天文台天氣</div>
+        <div class="header-sub" id="obsTime">讀取中...</div>
+      </div>
+    </div>
+
+    <div class="mid-row">
+      <div class="mid-cell">
+        <div class="temp-label">香港天文台現時氣溫</div>
+        <div class="temp-value" id="tempVal">--°C</div>
+
+        <table class="stats-table">
+          <tr>
+            <td>
+              <div class="stat-title">相對濕度</div>
+              <div class="stat-num" id="humidityVal">--%</div>
+            </td>
+            <td>
+              <div class="stat-title">生效警告</div>
+              <div class="stat-num" id="warnCount">--</div>
+            </td>
+          </tr>
+        </table>
+
+        <div class="warning-box no-warn" id="warningDetail">正在取得天氣資料...</div>
+      </div>
+    </div>
+
+    <div class="bot-row">
+      <div class="footer-bar" id="footerSync">每 10 分鐘自動更新</div>
+    </div>
+  </div>
+
+  <script>
+    var WEATHER_URL = "https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread&lang=tc";
+
+    function formatShortTime(isoStr) {
+      if (!isoStr) {
+        return "";
+      }
+      // 例如 2026-12-09T22:40:00+08:00 -> 12月9日 22:40
+      var m = isoStr.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+      if (m) {
+        return parseInt(m[2], 10) + "月" + parseInt(m[3], 10) + "日 "
