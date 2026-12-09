@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kobo 月曆</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #FFFFFF;
+      color: #000000;
+      font-family: "Noto Sans CJK TC", "PingFang HK", "Microsoft JhengHei", sans-serif;
+      overflow: hidden;
+    }
+    .cal-page {
+      width: 100%;
+      height: 100%;
+      padding: 20px 24px;
+    }
+    .cal-header {
+      width: 100%;
+      border-bottom: 3px solid #000000;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      display: table;
+    }
+    .cal-title {
+      display: table-cell;
+      font-size: 38px;
+      font-weight: bold;
+      text-align: left;
+      vertical-align: middle;
+    }
+    .cal-today-info {
+      display: table-cell;
+      font-size: 22px;
+      font-weight: bold;
+      text-align: right;
+      vertical-align: middle;
+    }
+    table.cal-grid {
+      width: 100%;
+      height: calc(100% - 76px);
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.cal-grid th {
+      border: 2px solid #000000;
+      background-color: #000000;
+      color: #FFFFFF;
+      font-size: 24px;
+      font-weight: bold;
+      padding: 8px 0;
+      text-align: center;
+      height: 44px;
+    }
+    table.cal-grid td {
+      border: 2px solid #000000;
+      text-align: center;
+      vertical-align: middle;
+      font-size: 34px;
+      font-weight: bold;
+      background-color: #FFFFFF;
+      color: #000000;
+    }
+    table.cal-grid td.empty-day {
+      background-color: #FFFFFF;
+      color: #000000;
+    }
+    table.cal-grid td.is-today {
+      background-color: #000000;
+      color: #FFFFFF;
+      font-size: 38px;
+    }
+  </style>
+</head>
+<body>
+  <div class="cal-page">
+    <div class="cal-header">
+      <div class="cal-title" id="calTitle">載入中...</div>
+      <div class="cal-today-info" id="calTodayInfo"></div>
+    </div>
+
+    <table class="cal-grid">
+      <thead>
+        <tr>
+          <th>日</th>
+          <th>一</th>
+          <th>二</th>
+          <th>三</th>
+          <th>四</th>
+          <th>五</th>
+          <th>六</th>
+        </tr>
+      </thead>
+      <tbody id="calBody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    var weekNames = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+
+    function padZero(n) {
+      return n < 10 ? "0" + n : "" + n;
+    }
+
+    function renderCalendar() {
+      var now = new Date();
+      var year = now.getFullYear();
+      var month = now.getMonth(); // 0 - 11
+      var todayDate = now.getDate();
+      var todayDay = now.getDay();
+
+      // 標題：例如 2026年 12月
+      var titleEl = document.getElementById("calTitle");
+      titleEl.innerText = year + "年 " + (month + 1) + "月";
+
+      // 右上角顯示今日完整日期與星期
+      var infoEl = document.getElementById("calTodayInfo");
+      infoEl.innerText = "今天：" + (month + 1) + "月" + todayDate + "日（" + weekNames[todayDay] + "）";
+
+      // 該月 1 號係星期幾（0=日, 6=六）
+      var firstDayOfMonth = new Date(year, month, 1).getDay();
+      // 該月總日數（下個月第 0 日即係今個月最後一日）
+      var daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      var tbody = document.getElementById("calBody");
+      var html = "";
+      var dayCounter = 1;
+      var totalCells = Math.ceil((firstDayOfMonth + daysInMonth) / 7) * 7;
+
+      for (var i = 0; i < totalCells; i++) {
+        if (i % 7 === 0) {
+          html += "<tr>";
+        }
+
+        if (i < firstDayOfMonth || dayCounter > daysInMonth) {
+          html += "<td class='empty-day'></td>";
+        } else {
+          var cls = (dayCounter === todayDate) ? "is-today" : "";
+          html += "<td class='" + cls + "'>" + dayCounter + "</td>";
+          dayCounter++;
+        }
+
+        if (i % 7 === 6) {
+          html += "</tr>";
+        }
+      }
+
+      tbody.innerHTML = html;
+    }
+
+    renderCalendar();
+
+    // 每 10 分鐘重新檢查一次日期（跨午夜自動更新「今天」標示）
+    setInterval(renderCalendar, 600000);
+
+    // 每 60 分鐘整頁重新載入一次，減少 E-ink 殘影
+    setInterval(function() {
+      location.reload();
+    }, 3600000);
+  </script>
+</body>
+</html>
