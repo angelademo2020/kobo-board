@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Kobo 家庭留言版 - 發送留言</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 20px; background: #f4f4f6; color: #111; }
+    .container { max-width: 500px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    h1 { font-size: 22px; margin: 0 0 16px 0; text-align: center; }
+    label { display: block; font-size: 15px; font-weight: bold; margin-bottom: 8px; }
+    textarea { width: 100%; height: 150px; padding: 12px; font-size: 18px; border: 2px solid #ccc; border-radius: 8px; resize: vertical; }
+    textarea:focus { outline: none; border-color: #000; }
+    .size-group { display: flex; gap: 8px; margin: 12px 0 20px 0; }
+    .size-btn { flex: 1; padding: 10px 0; font-size: 15px; font-weight: bold; border: 2px solid #ccc; background: #fff; border-radius: 8px; cursor: pointer; }
+    .size-btn.active { background: #000; color: #fff; border-color: #000; }
+    .btn { width: 100%; padding: 15px; font-size: 18px; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; margin-bottom: 12px; }
+    .btn-send { background: #000; color: #fff; }
+    .btn-send:active { background: #333; }
+    .btn-clear { background: #e5e5ea; color: #333; }
+    .status { text-align: center; font-size: 16px; font-weight: bold; min-height: 24px; margin-top: 8px; color: #007aff; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Kobo 家庭留言版</h1>
+    <label for="msgInput">輸入留言內容：</label>
+    <textarea id="msgInput" placeholder="例如：今晚唔返屋企食飯，湯喺電飯煲保溫緊～"></textarea>
+
+    <label style="margin-top: 14px;">Kobo 顯示字體大細：</label>
+    <div class="size-group" id="sizeGroup">
+      <button type="button" class="size-btn" data-size="36">細</button>
+      <button type="button" class="size-btn active" data-size="52">中</button>
+      <button type="button" class="size-btn" data-size="68">大</button>
+      <button type="button" class="size-btn" data-size="84">特大</button>
+    </div>
+
+    <button type="button" class="btn btn-send" onclick="sendMessage()">發送留言到 Kobo</button>
+    <button type="button" class="btn btn-clear" onclick="clearMessage()">清空螢幕</button>
+    <div class="status" id="statusText"></div>
+  </div>
+
+  <script>
+    // 請確認以下網址同你 Firebase Data 分頁頂部顯示嘅完全一致（保留最尾斜線）
+    var DB_URL = "https://kobo-board-default-rtdb.asia-southeast1.firebasedatabase.app/";
+    var selectedSize = "52";
+
+    var sizeBtns = document.getElementById("sizeGroup").getElementsByTagName("button");
+    for (var i = 0; i < sizeBtns.length; i++) {
+      sizeBtns[i].onclick = function() {
+        for (var j = 0; j < sizeBtns.length; j++) {
+          sizeBtns[j].className = "size-btn";
+        }
+        this.className = "size-btn active";
+        selectedSize = this.getAttribute("data-size");
+      };
+    }
+
+    function getFormattedTime() {
+      var now = new Date();
+      var m = now.getMonth() + 1;
+      var d = now.getDate();
+      var hh = ("0" + now.getHours()).slice(-2);
+      var mm = ("0" + now.getMinutes()).slice(-2);
+      return m + "月" + d + "日 " + hh + ":" + mm;
+    }
+
+    function putToFirebase(payload, successMsg) {
+      var statusEl = document.getElementById("statusText");
+      statusEl.style.color = "#555";
+      statusEl.innerText = "傳送中...";
+
+      var xhr = new XMLHttpRequest();
+      xhr.open("PUT", DB_URL + "message.json", true);
+      xhr.setRequestHeader("Content-Type", "application/json");
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+          if (xhr.status === 200) {
+            statusEl.style.color = "#1e8e3e";
+            statusEl.innerText = successMsg;
+          } else {
+            statusEl.style.color = "#d93025";
+            statusEl.innerText = "發送失敗（錯誤碼：" + xhr.status + "），請檢查網址或 Rules。";
+          }
+        }
+      };
+      xhr.send(JSON.stringify(payload));
+    }
+
+    function sendMessage() {
+      var text = document.getElementById("msgInput").value;
+      if (!text || text.replace(/^\s+|\s+$/g, "") === "") {
+        alert("請先輸入留言內容！");
+        return;
+      }
+      var payload = {
+        text: text,
+        size: selectedSize,
+        time: getFormattedTime()
+      };
+      putToFirebase(payload, "已更新到 Kobo！（約 30 秒內同步）");
+    }
+
+    function clearMessage() {
+      document.getElementById("msgInput").value = "";
+      var payload = {
+        text: "",
+        size: selectedSize,
+        time: getFormattedTime()
+      };
+      putToFirebase(payload, "已發送清空指令！");
+    }
+  </script>
+</body>
+</html>

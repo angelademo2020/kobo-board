@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kobo Display</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #FFFFFF;
+      color: #000000;
+      font-family: "Noto Sans CJK TC", "PingFang HK", "Microsoft JhengHei", sans-serif;
+      overflow: hidden;
+    }
+    .table-wrap {
+      display: table;
+      width: 100%;
+      height: 100%;
+      padding: 36px;
+    }
+    .cell-wrap {
+      display: table-cell;
+      vertical-align: middle;
+      text-align: center;
+    }
+    #messageBox {
+      font-size: 52px;
+      font-weight: bold;
+      line-height: 1.4;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+    #footerTime {
+      position: fixed;
+      right: 20px;
+      bottom: 14px;
+      font-size: 18px;
+      font-weight: normal;
+      color: #000000;
+    }
+  </style>
+</head>
+<body>
+  <div class="table-wrap">
+    <div class="cell-wrap">
+      <div id="messageBox">連線中...</div>
+    </div>
+  </div>
+  <div id="footerTime"></div>
+
+  <script>
+    // 請確認以下網址同你 Firebase Data 分頁頂部顯示嘅完全一致（保留最尾斜線）
+    var DB_URL = "https://kobo-board-default-rtdb.asia-southeast1.firebasedatabase.app/";
+    var lastRawJson = "";
+
+    function fetchMessage() {
+      var xhr = new XMLHttpRequest();
+      // 加上時間戳參數避免 Kobo 舊瀏覽器讀取快取
+      var url = DB_URL + "message.json?t=" + new Date().getTime();
+      xhr.open("GET", url, true);
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+          var raw = xhr.responseText;
+          // 只有當資料有變動時先更新畫面，減少 E-ink 無謂閃動
+          if (raw !== lastRawJson) {
+            lastRawJson = raw;
+            renderData(raw);
+          }
+        }
+      };
+      xhr.send();
+    }
+
+    function renderData(raw) {
+      var box = document.getElementById("messageBox");
+      var footer = document.getElementById("footerTime");
+      if (!raw || raw === "null") {
+        box.style.fontSize = "36px";
+        box.innerText = "（暫無留言）";
+        footer.innerText = "";
+        return;
+      }
+      try {
+        var data = JSON.parse(raw);
+        var msgText = data.text || "";
+        var fontSize = data.size || "52";
+        var updateTime = data.time || "";
+
+        box.style.fontSize = fontSize + "px";
+        if (msgText === "") {
+          box.style.fontSize = "36px";
+          box.innerText = "（暫無留言）";
+        } else {
+          box.innerText = msgText;
+        }
+        footer.innerText = updateTime ? ("最後更新：" + updateTime) : "";
+      } catch (e) {
+        box.style.fontSize = "28px";
+        box.innerText = "資料解析錯誤";
+      }
+    }
+
+    // 頁面載入時立即讀取一次
+    fetchMessage();
+
+    // 每 30 秒檢查一次有無新留言
+    setInterval(fetchMessage, 30000);
+
+    // 每 30 分鐘強制整頁重新載入一次，徹底清除 E-ink 螢幕殘影
+    setInterval(function() {
+      location.reload();
+    }, 1800000);
+  </script>
+</body>
+</html>
