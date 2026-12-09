@@ -18,7 +18,7 @@
       display: table;
       width: 100%;
       height: 100%;
-      padding: 16px 20px;
+      padding: 14px 18px;
     }
     .top-row {
       display: table-row;
@@ -28,19 +28,19 @@
       display: table;
       width: 100%;
       border-bottom: 4px solid #000000;
-      padding-bottom: 10px;
-      margin-bottom: 14px;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
     }
     .header-title {
       display: table-cell;
-      font-size: 36px;
+      font-size: 32px;
       font-weight: bold;
       text-align: left;
       vertical-align: middle;
     }
     .header-sub {
       display: table-cell;
-      font-size: 22px;
+      font-size: 20px;
       font-weight: bold;
       text-align: right;
       vertical-align: middle;
@@ -55,36 +55,36 @@
       text-align: center;
     }
     .temp-label {
-      font-size: 30px;
+      font-size: 26px;
       font-weight: bold;
       margin-bottom: 4px;
     }
     .temp-value {
-      font-size: 132px;
+      font-size: 112px;
       font-weight: bold;
       line-height: 1.05;
       letter-spacing: -2px;
-      margin-bottom: 24px;
+      margin-bottom: 18px;
     }
     .stats-table {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 22px;
+      margin-bottom: 16px;
     }
     .stats-table td {
       width: 50%;
       border: 3px solid #000000;
-      padding: 16px 10px;
+      padding: 12px 10px;
       text-align: center;
       vertical-align: middle;
     }
     .stat-title {
-      font-size: 24px;
+      font-size: 22px;
       font-weight: bold;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
     .stat-num {
-      font-size: 54px;
+      font-size: 46px;
       font-weight: bold;
       line-height: 1.15;
     }
@@ -92,16 +92,16 @@
       border: 3px solid #000000;
       background-color: #000000;
       color: #FFFFFF;
-      padding: 14px 16px;
-      font-size: 28px;
+      padding: 12px 14px;
+      font-size: 24px;
       font-weight: bold;
-      line-height: 1.4;
+      line-height: 1.35;
       word-wrap: break-word;
     }
     .warning-box.no-warn {
       background-color: #FFFFFF;
       color: #000000;
-      font-size: 24px;
+      font-size: 22px;
     }
     .bot-row {
       display: table-row;
@@ -110,9 +110,9 @@
     .footer-bar {
       width: 100%;
       border-top: 2px solid #000000;
-      padding-top: 8px;
-      margin-top: 12px;
-      font-size: 20px;
+      padding-top: 6px;
+      margin-top: 10px;
+      font-size: 18px;
       font-weight: bold;
       text-align: right;
     }
@@ -161,7 +161,123 @@
       if (!isoStr) {
         return "";
       }
-      // 例如 2026-12-09T22:40:00+08:00 -> 12月9日 22:40
       var m = isoStr.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
       if (m) {
-        return parseInt(m[2], 10) + "月" + parseInt(m[3], 10) + "日 "
+        return parseInt(m[2], 10) + "月" + parseInt(m[3], 10) + "日 " + m[4] + ":" + m[5];
+      }
+      return isoStr;
+    }
+
+    function showError(msg) {
+      var warnBox = document.getElementById("warningDetail");
+      warnBox.className = "warning-box no-warn";
+      warnBox.innerText = msg;
+      document.getElementById("obsTime").innerText = "連線失敗";
+    }
+
+    function getHKWeather() {
+      var xhr = new XMLHttpRequest();
+      var url = WEATHER_URL + "&t=" + new Date().getTime();
+      xhr.open("GET", url, true);
+      xhr.timeout = 10000;
+
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+          if (xhr.status === 200) {
+            renderWeather(xhr.responseText);
+          } else {
+            showError("天文台 API 回應異常（狀態碼：" + xhr.status + "）");
+          }
+        }
+      };
+
+      xhr.ontimeout = function() {
+        showError("讀取天文台資料逾時，請檢查網絡連線");
+      };
+
+      xhr.onerror = function() {
+        showError("無法連線至天文台 API（可能受瀏覽器／網絡限制）");
+      };
+
+      try {
+        xhr.send();
+      } catch (e) {
+        showError("發送天氣請求時發生錯誤");
+      }
+    }
+
+    function renderWeather(rawText) {
+      try {
+        var data = JSON.parse(rawText);
+
+        var hkoTempVal = "--";
+        if (data.temperature && data.temperature.data) {
+          var tempList = data.temperature.data;
+          for (var i = 0; i < tempList.length; i++) {
+            if (tempList[i].place === "香港天文台") {
+              hkoTempVal = tempList[i].value;
+              break;
+            }
+          }
+        }
+        document.getElementById("tempVal").innerText = hkoTempVal + "°C";
+
+        var humidityVal = "--";
+        if (data.humidity && data.humidity.data && data.humidity.data.length > 0) {
+          humidityVal = data.humidity.data[0].value;
+        }
+        document.getElementById("humidityVal").innerText = humidityVal + "%";
+
+        var warnBox = document.getElementById("warningDetail");
+        var warnCountEl = document.getElementById("warnCount");
+        var warnings = [];
+        if (data.warningMessage) {
+          if (typeof data.warningMessage === "string") {
+            if (data.warningMessage.replace(/^\s+|\s+$/g, "") !== "") {
+              warnings.push(data.warningMessage);
+            }
+          } else if (data.warningMessage.length) {
+            for (var w = 0; w < data.warningMessage.length; w++) {
+              if (data.warningMessage[w]) {
+                warnings.push(data.warningMessage[w]);
+              }
+            }
+          }
+        }
+
+        if (warnings.length > 0) {
+          warnCountEl.innerText = warnings.length + " 項";
+          warnBox.className = "warning-box";
+          warnBox.innerText = warnings.join(" ／ ");
+        } else {
+          warnCountEl.innerText = "無";
+          warnBox.className = "warning-box no-warn";
+          warnBox.innerText = "現時無生效天氣警告";
+        }
+
+        var obsText = "";
+        if (data.temperature && data.temperature.recordTime) {
+          obsText = formatShortTime(data.temperature.recordTime);
+        } else if (data.updateTime) {
+          obsText = formatShortTime(data.updateTime);
+        }
+        document.getElementById("obsTime").innerText = obsText ? ("觀測：" + obsText) : "已更新";
+
+        var now = new Date();
+        var hh = ("0" + now.getHours()).slice(-2);
+        var mm = ("0" + now.getMinutes()).slice(-2);
+        document.getElementById("footerSync").innerText = "最後同步：" + hh + ":" + mm + "（每 10 分鐘更新）";
+
+      } catch (err) {
+        showError("天氣資料解析錯誤");
+      }
+    }
+
+    getHKWeather();
+    setInterval(getHKWeather, 600000);
+    setInterval(function() {
+      location.reload();
+    }, 3600000);
+  </script>
+</body>
+</html>
